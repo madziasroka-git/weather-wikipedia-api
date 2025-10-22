@@ -14,15 +14,19 @@ public class Main {
   public static void main(String[] args) throws IOException {
     Service s = new Service("Poland");
     String weatherJson = s.getWeather("Warsaw");
-     Double rate1 = s.getRateFor("USD");
-  //  Double rate2 = s.getNBPRate();
+    Double rate1 = s.getRateFor("USD");
+    Double rate2 = s.getNBPRate();
     // ...
     // część uruchamiająca GUI
 
 
       SwingUtilities.invokeLater(new Runnable() {
         public void run() {
-          new GUI(weatherJson,rate1);
+            try {
+                new GUI(weatherJson,rate1,rate2);
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
         }
       });
     }

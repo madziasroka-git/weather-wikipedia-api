@@ -1,14 +1,18 @@
 package zad1;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import javafx.application.Platform;
+import javafx.embed.swing.JFXPanel;
+import javafx.scene.Scene;
+import javafx.scene.web.WebView;
 
 import javax.swing.*;
 import java.awt.*;
-
-import javax.swing.*;
-import java.awt.*;
-import java.awt.event.*;
 import java.io.IOException;
+
+
 
 public class GUI {
     private JFrame frame;
@@ -17,69 +21,63 @@ public class GUI {
     private JTextArea resultArea;
     private Service service;
     private String weatherJson;
-    private Double rate1;
+    private double rate1;
+    private JFXPanel jfxPanel;
 
-    public GUI(String weatherJson,Double rate1) {
+
+    public GUI(String weatherJson,double rate1, double rate2) throws IOException {
         frame = new JFrame("Weather and Currency Info");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.setSize(600, 400);
+        frame.setSize(600, 600);
 
 
         JPanel panel = new JPanel();
-        panel.setLayout(new GridLayout(5, 2));
-
-        JLabel cityLabel = new JLabel("Enter City:");
-        cityTextField = new JTextField();
-        JLabel countryLabel = new JLabel("Enter Country:");
-        countryTextField = new JTextField();
-
-        JButton submitButton = new JButton("Get Info");
+        panel.setLayout(new BorderLayout());
 
         resultArea = new JTextArea();
         resultArea.setEditable(false);
+        resultArea.setFont(new Font("Arial", Font.PLAIN, 20));
 
-        panel.add(cityLabel);
-        panel.add(cityTextField);
-        panel.add(countryLabel);
-        panel.add(countryTextField);
-        panel.add(submitButton);
-        panel.add(new JLabel("Weather Info"));
+
+        JPanel weatherpanel = new JPanel();
+        weatherpanel.setLayout(new BorderLayout());
+
+
+        panel.add(new JLabel("Weather Info:"));
         panel.add(resultArea);
 
         frame.add(panel);
         frame.setVisible(true);
 
 
-        submitButton.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                String city = cityTextField.getText();
-                String country = countryTextField.getText();
-
-                try {
-                    service = new Service(country);
-
-                    String weatherJson = service.getWeather(city);
-                     Weather weather = new Gson().fromJson(weatherJson, Weather.class);
-                     resultArea.setText("Weather Data:\n" );
-                     resultArea.append("Temperature: " + weather.getTempInCelcious() + "℃");
-                     resultArea.append("\nFeels like: " + weather.getFeels_like()+ "℃");
-                     resultArea.append("\nPressure: " + weather.getPressure()+ " hPa");
-
-                     Double rateFor = service.getRateFor("USD");
-                     resultArea.append("\nCurrency Exchange Rate (USD): " + rateFor);
-
-                    // Get and display NBP rate for PLN
-             //       Double nbpRate = service.getNBPRate();
-             //       resultArea.append("\nNBP Rate (PLN): " + nbpRate);
-
-                } catch (IOException ex) {
-                    resultArea.setText("Error: " + ex.getMessage());
-                }
+        JsonObject weatherJsonObject = JsonParser.parseString(weatherJson).getAsJsonObject();
+        String city = weatherJsonObject.get("name").getAsString();
 
 
-            }
-        });
+        Weather weather = new Gson().fromJson(weatherJson, Weather.class);
+        resultArea.append("Temperature: " + weather.getTempInCelcious() + "℃");
+        resultArea.append("\nFeels like: " + weather.getFeels_like()+ "℃");
+        resultArea.append("\nPressure: " + weather.getPressure()+ " hPa");
+
+        resultArea.append("\nCurrency Exchange Rate: " + rate1);
+        resultArea.append("\nNBP Rate (PLN): " + rate2);
+
+        jfxPanel = new JFXPanel();
+        frame.add(jfxPanel,BorderLayout.SOUTH);
+        createJFXContent(city);
+
     }
+
+    public void createJFXContent(String city) throws IOException {
+     Platform.runLater(() -> {
+         WebView webView = new WebView();
+         webView.getEngine().load("https://pl.wikipedia.org/wiki/" + city);
+         Scene scene = new Scene(webView);
+         jfxPanel.setScene(scene);
+     });
+
+    }
+
 }
 
 
